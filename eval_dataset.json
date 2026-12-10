@@ -1,0 +1,37 @@
+[
+  {
+    "question": "How do I fix ERR-4092 in production?",
+    "expected_source": "incident_runbook.md",
+    "expected_substring": "pg_terminate_backend"
+  },
+  {
+    "question": "What does PG-POOL-EXHAUSTED mean?",
+    "expected_source": "incident_runbook.md",
+    "expected_substring": "Long-running analytical queries"
+  },
+  {
+    "question": "What should we do when worker nodes hit ERR-5108 OOMKilled?",
+    "expected_source": "incident_runbook.md",
+    "expected_substring": "WORKER_CONCURRENCY"
+  },
+  {
+    "question": "What happens if Redis is unreachable during a profile read?",
+    "expected_source": "architecture_notes.md",
+    "expected_substring": "read replica"
+  },
+  {
+    "question": "What is the rate limit on public API endpoints?",
+    "expected_source": "architecture_notes.md",
+    "expected_substring": "120 requests per minute"
+  },
+  {
+    "question": "How are we replacing legacy keyword-only search in Q3?",
+    "expected_source": "project_roadmap.md",
+    "expected_substring": "Reciprocal Rank Fusion"
+  },
+  {
+    "question": "What tracing standard is being rolled out across Python microservices?",
+    "expected_source": "project_roadmap.md",
+    "expected_substring": "OpenTelemetry"
+  }
+]
