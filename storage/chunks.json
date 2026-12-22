@@ -1,0 +1,716 @@
+[
+  {
+    "chunk_id": "architecture_notes.md::chunk_1",
+    "source": "architecture_notes.md",
+    "start_line": 1,
+    "end_line": 12,
+    "text": "# System Architecture Notes\n\n## Overview\nOur backend services run as stateless containers behind an API gateway.\nAll persistent state lives in PostgreSQL 16 (primary + 1 read replica) and Redis 7 for short-lived session caching.\n\n## Caching Strategy\n- User profile reads use a read-through cache in Redis with a 300-second TTL.\n- Cache invalidation happens synchronously on profile updates to prevent stale reads.\n- If Redis is unreachable, requests fall back to the PostgreSQL read replica with circuit breaking enabled.\n\n## Rate Limiting"
+  },
+  {
+    "chunk_id": "architecture_notes.md::chunk_2",
+    "source": "architecture_notes.md",
+    "start_line": 11,
+    "end_line": 14,
+    "text": "## Rate Limiting\nPublic endpoints enforce a token-bucket rate limit of 120 requests per minute per IP.\nInternal service-to-service calls bypass rate limiting using signed mTLS certificates."
+  },
+  {
+    "chunk_id": "incident_runbook.md::chunk_1",
+    "source": "incident_runbook.md",
+    "start_line": 1,
+    "end_line": 10,
+    "text": "# Production Incident Runbook\n\n## Database Connection Pool Exhaustion (ERR-4092)\nSymptom: API returns HTTP 503 with error code `ERR-4092` (`PG-POOL-EXHAUSTED`).\nRoot Cause: Long-running analytical queries on the primary database hold connections beyond the 30s timeout.\nImmediate Mitigation:\n1. Run `SELECT pid, now() - query_start AS duration, query FROM pg_stat_activity WHERE state = 'active';`\n2. Terminate offending analytical queries with `SELECT pg_terminate_backend(<pid>);`.\n3. Route reporting traffic to the read replica by setting `USE_READ_REPLICA=true` in the config service."
+  },
+  {
+    "chunk_id": "incident_runbook.md::chunk_2",
+    "source": "incident_runbook.md",
+    "start_line": 9,
+    "end_line": 13,
+    "text": "3. Route reporting traffic to the read replica by setting `USE_READ_REPLICA=true` in the config service.\n\n## High Memory Pressure on Worker Nodes (ERR-5108)\nSymptom: Background workers restart with OOMKilled (`ERR-5108`).\nMitigation: Reduce `WORKER_CONCURRENCY` from 16 to 8 and verify batch chunk sizes do not exceed 500 records."
+  },
+  {
+    "chunk_id": "project_roadmap.md::chunk_1",
+    "source": "project_roadmap.md",
+    "start_line": 1,
+    "end_line": 10,
+    "text": "# Q3 Engineering Roadmap\n\n## Milestone 1: Observability & Tracing\n- Roll out OpenTelemetry tracing across all Python microservices.\n- Emit structured JSON logs with `trace_id` and `request_id` on every warning and error.\n\n## Milestone 2: Search & AI Assistant\n- Replace legacy keyword-only search with hybrid retrieval (BM25 + dense embeddings merged via Reciprocal Rank Fusion).\n- Add automated retrieval evaluation (Hit Rate@5 and MRR) to CI before deploying prompt or chunking changes.\n- Enforce strict inline citations so users can verify every generated claim against source files."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_1",
+    "source": "softw (1).pdf",
+    "start_line": 1,
+    "end_line": 13,
+    "text": "[Page 1]\nWorkSphere\nWorkflow Management System for MNC\nCode-Level Viva Preparation\nSprint 1 to Sprint 6 / Non-Functional Testing\nKonark Dixit | 202401096\nIT-314\n[Page 2]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\nContents\n1 Sprint 1 \u2013 Database Foundation and Baseline Migration 3\n1.1 Purpose . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3\n1.2 Key files and their functions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_2",
+    "source": "softw (1).pdf",
+    "start_line": 12,
+    "end_line": 17,
+    "text": "1.1 Purpose . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3\n1.2 Key files and their functions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3\n1.3 Initial 21 tables . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3\n1.4 Important database design decisions . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4\n1.5 Likely viva questions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4\n2 Sprint 2 \u2013 Support Models and Employee Ticket Submission (US-26) 4"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_3",
+    "source": "softw (1).pdf",
+    "start_line": 16,
+    "end_line": 21,
+    "text": "1.5 Likely viva questions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4\n2 Sprint 2 \u2013 Support Models and Employee Ticket Submission (US-26) 4\n2.1 Feature 1: Employee submits a support ticket . . . . . . . . . . . . . . . . . . . . . . . 4\n2.2 Feature 2: Automatic ticket number generation . . . . . . . . . . . . . . . . . . . . . . 5\n2.3 Feature 3: Ticket activity history . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5\n2.4 Feature 4: IT Support notification . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_4",
+    "source": "softw (1).pdf",
+    "start_line": 20,
+    "end_line": 25,
+    "text": "2.3 Feature 3: Ticket activity history . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5\n2.4 Feature 4: IT Support notification . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5\n2.5 Feature 5: View my submitted tickets . . . . . . . . . . . . . . . . . . . . . . . . . . . 6\n2.6 Feature 6: View individual ticket details with access control . . . . . . . . . . . . . . . 6\n2.7 Feature 7: Hide internal IT notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6\n2.8 Supporting files . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_5",
+    "source": "softw (1).pdf",
+    "start_line": 24,
+    "end_line": 29,
+    "text": "2.7 Feature 7: Hide internal IT notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6\n2.8 Supporting files . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6\n2.9 Important Sprint 2 functions \u2013 quick reference . . . . . . . . . . . . . . . . . . . . . . 7\n2.10 Likely viva questions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7\n3 Sprint 3 \u2013 Task Submission and Review Decision Engine (US-11, US-12) 7\n3.1 Feature 1: Submit task for review . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_6",
+    "source": "softw (1).pdf",
+    "start_line": 28,
+    "end_line": 33,
+    "text": "3 Sprint 3 \u2013 Task Submission and Review Decision Engine (US-11, US-12) 7\n3.1 Feature 1: Submit task for review . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7\n3.2 Feature 2: JSON and multipart submission . . . . . . . . . . . . . . . . . . . . . . . . 8\n3.3 Feature 3: File validation and storage . . . . . . . . . . . . . . . . . . . . . . . . . . . 8\n3.4 Feature 4: Submission history . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 9\n3.5 Feature 5: View submission history . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 9"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_7",
+    "source": "softw (1).pdf",
+    "start_line": 32,
+    "end_line": 37,
+    "text": "3.4 Feature 4: Submission history . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 9\n3.5 Feature 5: View submission history . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 9\n3.6 Feature 6: Task review decision engine . . . . . . . . . . . . . . . . . . . . . . . . . . . 9\n3.7 Feature 7: Rejection feedback validation . . . . . . . . . . . . . . . . . . . . . . . . . . 10\n3.8 Feature 8: Reviewer authorization (RBAC) . . . . . . . . . . . . . . . . . . . . . . . . 10\n3.9 Feature 9: Milestone auto-completion and reversion . . . . . . . . . . . . . . . . . . . . 10"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_8",
+    "source": "softw (1).pdf",
+    "start_line": 36,
+    "end_line": 40,
+    "text": "3.8 Feature 8: Reviewer authorization (RBAC) . . . . . . . . . . . . . . . . . . . . . . . . 10\n3.9 Feature 9: Milestone auto-completion and reversion . . . . . . . . . . . . . . . . . . . . 10\n3.10 Feature 10: Notifications and audit logging . . . . . . . . . . . . . . . . . . . . . . . . 10\n3.11 Supporting files . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10\n3.12 Important Sprint 3 functions \u2013 quick reference . . . . . . . . . . . . . . . . . . . . . . 11"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_9",
+    "source": "softw (1).pdf",
+    "start_line": 39,
+    "end_line": 44,
+    "text": "3.11 Supporting files . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10\n3.12 Important Sprint 3 functions \u2013 quick reference . . . . . . . . . . . . . . . . . . . . . . 11\n3.13 Likely viva questions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11\n4 Sprint 4 \u2013 Executive Management Reports (US-25) 11\n4.1 Purpose and features . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12\n4.2 API endpoints . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_10",
+    "source": "softw (1).pdf",
+    "start_line": 43,
+    "end_line": 50,
+    "text": "4.1 Purpose and features . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12\n4.2 API endpoints . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12\n4.3 Important functions and files . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12\n4.4 Date validation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12\n4.5 Metric collection . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12\n1\n[Page 3]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_11",
+    "source": "softw (1).pdf",
+    "start_line": 49,
+    "end_line": 55,
+    "text": "[Page 3]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n4.6 CSV and PDF generation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13\n4.7 Storage, audit and download . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13\n4.8 Timezone handling . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13\n4.9 Important files and tests . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13\n4.10 Likely viva questions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_12",
+    "source": "softw (1).pdf",
+    "start_line": 54,
+    "end_line": 59,
+    "text": "4.9 Important files and tests . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13\n4.10 Likely viva questions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13\n5 Sprint 5 \u2013 IT Support Triage Queue, State Machine and Frontend UI (US-26/27/28) 13\n5.1 Purpose . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13\n5.2 Backend API endpoints . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14\n5.3 Important backend functions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_13",
+    "source": "softw (1).pdf",
+    "start_line": 58,
+    "end_line": 62,
+    "text": "5.2 Backend API endpoints . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14\n5.3 Important backend functions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14\n5.4 Assignment . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14\n5.5 Internal notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14\n5.6 Ticket state machine . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_14",
+    "source": "softw (1).pdf",
+    "start_line": 61,
+    "end_line": 65,
+    "text": "5.5 Internal notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14\n5.6 Ticket state machine . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14\n5.7 SLA calculator and frontend . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15\n5.8 Frontend files . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15\n5.9 Tests . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_15",
+    "source": "softw (1).pdf",
+    "start_line": 64,
+    "end_line": 69,
+    "text": "5.8 Frontend files . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15\n5.9 Tests . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16\n5.10 Likely viva questions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16\n6 Sprint 6 \u2013 Non-Functional Testing and Defect Fixes 16\n6.1 Scope . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16\n6.2 Security defects fixed . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_16",
+    "source": "softw (1).pdf",
+    "start_line": 68,
+    "end_line": 72,
+    "text": "6.1 Scope . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16\n6.2 Security defects fixed . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16\n6.3 Frontend performance and responsive fixes . . . . . . . . . . . . . . . . . . . . . . . . . 16\n6.4 Automated NFR test suite . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 17\n6.5 Load testing with Locust . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 17"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_17",
+    "source": "softw (1).pdf",
+    "start_line": 71,
+    "end_line": 75,
+    "text": "6.4 Automated NFR test suite . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 17\n6.5 Load testing with Locust . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 17\n6.6 Live security checks . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 17\n6.7 Browser, mobile and Lighthouse evidence . . . . . . . . . . . . . . . . . . . . . . . . . 17\n6.8 NFR report and results . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 17"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_18",
+    "source": "softw (1).pdf",
+    "start_line": 74,
+    "end_line": 83,
+    "text": "6.7 Browser, mobile and Lighthouse evidence . . . . . . . . . . . . . . . . . . . . . . . . . 17\n6.8 NFR report and results . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 17\n6.9 Important testing files . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18\n6.10 Likely viva questions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18\n7 Overall Code Navigation \u2013 Quick Reference 18\n8 45-Second Viva Summary 19\n2\n[Page 4]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\nProject Overview and Contribution"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_19",
+    "source": "softw (1).pdf",
+    "start_line": 82,
+    "end_line": 89,
+    "text": "WorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\nProject Overview and Contribution\nProject: WorkSphere \u2013 Workflow Management System for MNC.\nThe project is organized into five development sprints plus a Non-Functional Testing stream. The work\ncovered the database foundation, support ticket submission, task submission and review, executive\nreports, IT support triage and user interfaces, and non-functional testing.\n\u2022 Sprint 1: Initialized the database foundation with 21 SQLAlchemy models/tables and the baseline\nAlembic migration."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_20",
+    "source": "softw (1).pdf",
+    "start_line": 88,
+    "end_line": 96,
+    "text": "\u2022 Sprint 1: Initialized the database foundation with 21 SQLAlchemy models/tables and the baseline\nAlembic migration.\n\u2022 Sprint 2: Built the support ticket domain and employee ticket submission workflow (US-26).\n\u2022 Sprint 3: Collaborated on task submission with attachments (US-11) and the task review decision\nengine (US-12).\n\u2022 Sprint 4: Built Executive Management Reports (US-25), generating period-bounded PDF and\nCSV reports.\n\u2022 Sprint 5: Built IT Support triage, ticket status workflow, escalation and the React support\ninterface (US-26/27/28)."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_21",
+    "source": "softw (1).pdf",
+    "start_line": 95,
+    "end_line": 106,
+    "text": "\u2022 Sprint 5: Built IT Support triage, ticket status workflow, escalation and the React support\ninterface (US-26/27/28).\n\u2022 Sprint 6 / Testing: Executed load, security, compatibility and Lighthouse testing, and fixed\nidentified defects.\n1 Sprint 1 \u2013 Database Foundation and Baseline Migration\nDates: 23 September \u2013 15 October 2026.\n1.1 Purpose\nSprint 1 established the database foundation for the complete WorkSphere application. It included\nSQLAlchemy ORM models for the system and the initial Alembic migration that creates the 21 core\ntables.\n1.2 Key files and their functions\nFile Purpose"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_22",
+    "source": "softw (1).pdf",
+    "start_line": 105,
+    "end_line": 115,
+    "text": "1.2 Key files and their functions\nFile Purpose\nbackend/app/db/base.py Defines the SQLAlchemy declarative Base used by\nORM models.\nbackend/app/db/session.py Configures the database engine and session factory;\nprovides the get_db session dependency.\nbackend/app/models/*.py Contains the SQLAlchemy ORM models for the core\napplication entities.\nbackend/app/models/enums.py Defines shared enum types used by the models.\nbackend/app/models/__init__.py Imports/registers model classes so metadata is\navailable to SQLAlchemy and Alembic."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_23",
+    "source": "softw (1).pdf",
+    "start_line": 114,
+    "end_line": 127,
+    "text": "backend/app/models/__init__.py Imports/registers model classes so metadata is\navailable to SQLAlchemy and Alembic.\nbackend/alembic/env.py Connects Alembic to the application\u2019s database\nmetadata and migration configuration.\nbackend/alembic/versions/2e204e5a4\nc37_init_create_21_core_tables.py\nBaseline migration creating the initial 21 tables.\nbackend/alembic.ini Alembic configuration.\n1.3 Initial 21 tables\n1. Organization and authentication: department, user\\_account, employee, hr\\_manager,\nproject\\_manager, client, audit\\_log.\n3\n[Page 5]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_24",
+    "source": "softw (1).pdf",
+    "start_line": 126,
+    "end_line": 134,
+    "text": "[Page 5]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n2. Skills and leave: skill, employee\\_skill, leave\\_type, leave\\_request.\n3. Workdelivery: project, milestone, project\\_assignment, team, team\\_member, deliverable,\ndeliverable\\_feedback, task, task\\_comment, notification.\n1.4 Important database design decisions\n\u2022 UUID for user\\_account.account\\_id: Authentication identities use UUIDs to make account-\nID enumeration harder across external tokens and URLs.\n\u2022 Integer primary keys for operational entities: Internal entities such as employees and tasks"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_25",
+    "source": "softw (1).pdf",
+    "start_line": 133,
+    "end_line": 139,
+    "text": "ID enumeration harder across external tokens and URLs.\n\u2022 Integer primary keys for operational entities: Internal entities such as employees and tasks\nuse auto-increment integer identifiers and foreign keys.\n\u2022 Preserving history with ON DELETE SET NULL: Operational and audit references such as\naudit\\_log.account\\_id, employee.account\\_id and task.assigned\\_to can be set to NULL\nwhen a referenced account is deleted, preserving historical records.\n\u2022 PostgreSQL and SQLite differences: PostgreSQL supports native named ENUM and UUID"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_26",
+    "source": "softw (1).pdf",
+    "start_line": 138,
+    "end_line": 145,
+    "text": "when a referenced account is deleted, preserving historical records.\n\u2022 PostgreSQL and SQLite differences: PostgreSQL supports native named ENUM and UUID\ntypes. SQLite tests use SQLAlchemy metadata and portable defaults such as CURRENT\\_TIMESTAMP.\nCI checks migrations against a fresh PostgreSQL 17 service.\n1.5 Likely viva questions\nQ: Why UUID for user\\_account.account\\_id versus Integer primary keys for employee\nand task?\nAuthentication identities use UUIDs to reduce account-ID enumeration risk in external tokens and"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_27",
+    "source": "softw (1).pdf",
+    "start_line": 144,
+    "end_line": 152,
+    "text": "and task?\nAuthentication identities use UUIDs to reduce account-ID enumeration risk in external tokens and\nURLs, while internal operational entities use auto-increment integer foreign keys.\nQ: How does ON DELETE SET NULL help?\nIt preserves historical operational records and audit trails even if an account is deleted.\nQ: Why did initial CI fail on SQLite migrations versus PostgreSQL?\nPostgreSQL supports native named ENUM and UUID types. SQLite has different type support, so CI\nverifies alembic upgrade head against PostgreSQL 17.\n2 Sprint 2 \u2013 Support Models and Employee Ticket Submission (US-"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_28",
+    "source": "softw (1).pdf",
+    "start_line": 151,
+    "end_line": 166,
+    "text": "verifies alembic upgrade head against PostgreSQL 17.\n2 Sprint 2 \u2013 Support Models and Employee Ticket Submission (US-\n26)\nDates: 2\u20139 November 2026.\n2.1 Feature 1: Employee submits a support ticket\nAn authenticated employee submits an issue such as a laptop problem, network issue or software error.\nAPI: POST/api/v1/support/tickets\nFunction File Responsibility\nsubmit\\_ticket() backend/app/features/sup\nport/router.py\nReceives the HTTP request.\ncreate\\_ticket() backend/app/features/sup\nport/service.py\nImplements ticket creation.\ngenerate\\_ticket\\_number() backend/app/features/sup\nport/service.py"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_29",
+    "source": "softw (1).pdf",
+    "start_line": 165,
+    "end_line": 183,
+    "text": "generate\\_ticket\\_number() backend/app/features/sup\nport/service.py\nGenerates a ticket number.\nget\\_eligible\\_it\\_support() backend/app/features/sup\nport/repository.py\nFinds active IT Support re-\ncipients.\n4\n[Page 6]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\nenrich\\_ticket\\_names() backend/app/features/sup\nport/service.py\nAdds readable re-\nporter/assignee names.\nExecution flow:\n1. Employee submits the form.\n2. Router function submit\\_ticket() receives the request.\n3. Service function create\\_ticket() validates and creates the ticket.\n4. Ticket number is generated."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_30",
+    "source": "softw (1).pdf",
+    "start_line": 182,
+    "end_line": 191,
+    "text": "3. Service function create\\_ticket() validates and creates the ticket.\n4. Ticket number is generated.\n5. Ticket record is inserted.\n6. Initial activity, IT Support notification and audit entry are created.\n7. Changes are committed and the ticket response is returned.\nImportant implementation details inside create\\_ticket():\n\u2022 Initial status is set to open.\n\u2022 reporter\\_id comes from the authenticated user, not from untrusted request data.\n\u2022 Default category is other; default priority is MEDIUM.\n\u2022 db.flush() obtains the generated database ID before creating the activity record."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_31",
+    "source": "softw (1).pdf",
+    "start_line": 190,
+    "end_line": 198,
+    "text": "\u2022 Default category is other; default priority is MEDIUM.\n\u2022 db.flush() obtains the generated database ID before creating the activity record.\n\u2022 Ticket, activity, notifications and audit entry are committed together.\n2.2 Feature 2: Automatic ticket number generation\nFunction: generate\\_ticket\\_number() in backend/app/features/support/service.py.\nIt counts existing tickets and generates a zero-padded number:\ncount = db.query(func.count(SupportTicket.id)).scalar() or 0\nreturn f\"TKT-{count + 1:03d}\"\nExamples: TKT-001, TKT-002, TKT-003. The database also has a unique constraint/index on"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_32",
+    "source": "softw (1).pdf",
+    "start_line": 197,
+    "end_line": 209,
+    "text": "return f\"TKT-{count + 1:03d}\"\nExamples: TKT-001, TKT-002, TKT-003. The database also has a unique constraint/index on\nticket\\_number.\n2.3 Feature 3: Ticket activity history\nWhen an employee creates a ticket, the system creates a TicketActivity record:\n\u2022 action = \"CREATED\"\n\u2022 actor\\_id is the employee account ID.\n\u2022 note records that the ticket was created.\n\u2022 new\\_status = \"open\".\n\u2022 created\\_at records the timestamp.\nThe TicketActivity model is in backend/app/models/support.py. One ticket can have many\nactivity records.\n2.4 Feature 4: IT Support notification"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_33",
+    "source": "softw (1).pdf",
+    "start_line": 208,
+    "end_line": 222,
+    "text": "activity records.\n2.4 Feature 4: IT Support notification\nActive IT Support accounts receive a notification when a new ticket is created.\nFunction File\nget\\_eligible\\_it\\_support() backend/app/features/support/reposit\nory.py\ncreate\\_ticket() backend/app/features/support/service\n.py\n5\n[Page 7]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\nNotificationService.create\\_notification()backend/app/features/notifications/s\nervice.py\nThe notification type is TICKET\\_CREATED; its title includes the ticket number and its message includes\npriority and subject information."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_34",
+    "source": "softw (1).pdf",
+    "start_line": 221,
+    "end_line": 230,
+    "text": "The notification type is TICKET\\_CREATED; its title includes the ticket number and its message includes\npriority and subject information.\n2.5 Feature 5: View my submitted tickets\nAPI: GET/api/v1/support/tickets/my\nFunctions:\n\u2022 get\\_my\\_tickets() in backend/app/features/support/router.py.\n\u2022 get\\_my\\_tickets() in backend/app/features/support/service.py.\n\u2022 enrich\\_ticket\\_names() and \\_mask\\_internal\\_notes() in backend/app/features/suppo\nrt/service.py.\nThe service filters tickets using the authenticated reporter ID and sorts newest submissions first."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_35",
+    "source": "softw (1).pdf",
+    "start_line": 229,
+    "end_line": 240,
+    "text": "rt/service.py.\nThe service filters tickets using the authenticated reporter ID and sorts newest submissions first.\n2.6 Feature 6: View individual ticket details with access control\nAPI: GET/api/v1/support/tickets/\\{id\\}.\nFunctions: get\\_ticket\\_detail() intherouter, get\\_ticket\\_detail\\_scoped() and get\\_ticket\\_or\\_404()\nin the service.\nAccess rules:\n\u2022 Employee who created the ticket: allowed.\n\u2022 Another ordinary employee: forbidden (403).\n\u2022 IT Support: allowed.\n\u2022 System Admin: allowed.\nThis prevents IDOR (Insecure Direct Object Reference), where a user changes a ticket ID in the URL"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_36",
+    "source": "softw (1).pdf",
+    "start_line": 239,
+    "end_line": 247,
+    "text": "\u2022 System Admin: allowed.\nThis prevents IDOR (Insecure Direct Object Reference), where a user changes a ticket ID in the URL\nto access another employee\u2019s ticket.\n2.7 Feature 7: Hide internal IT notes\nFunction: \\_mask\\_internal\\_notes() in backend/app/features/support/service.py.\nInternal notes are hidden from ordinary employees. The implementation uses:\nif act.action == \"NOTE_ADDED\":\nset_committed_value(act, \"note\", None)\nUsing set\\_committed\\_value() masks the value in memory without marking the ORM attribute"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_37",
+    "source": "softw (1).pdf",
+    "start_line": 246,
+    "end_line": 253,
+    "text": "set_committed_value(act, \"note\", None)\nUsing set\\_committed\\_value() masks the value in memory without marking the ORM attribute\ndirty. Direct assignment could mark the object modified and risk writing NULL back to the database\nduring a later commit.\n2.8 Supporting files\n\u2022 backend/app/features/support/schemas.py: TicketCreateIn, TicketActivityOut, TicketOut,\nTicketListOut; sync\\_subject\\_and\\_title() synchronizes subject and title. Subject/title\nlength is 3\u2013255 characters; description minimum is 5 characters."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_38",
+    "source": "softw (1).pdf",
+    "start_line": 252,
+    "end_line": 261,
+    "text": "TicketListOut; sync\\_subject\\_and\\_title() synchronizes subject and title. Subject/title\nlength is 3\u2013255 characters; description minimum is 5 characters.\n\u2022 backend/app/features/support/repository.py: get\\_eligible\\_it\\_support(), create\\_activity(),\nget\\_by\\_id() and shared repository operations.\n\u2022 backend/app/models/support.py: SupportTicket and TicketActivity.\n\u2022 backend/app/models/support\\_ticket.py: compatibility re-exports of SupportTicket and\nTicketActivity.\n6\n[Page 8]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_39",
+    "source": "softw (1).pdf",
+    "start_line": 260,
+    "end_line": 269,
+    "text": "[Page 8]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n\u2022 backend/alembic/versions/7a8b9c0d1e2f\\_add\\_support\\_ticket\\_and\\_activity\\_tabl\nes.py: upgrade() creates the tables and indexes; downgrade() removes them.\n\u2022 backend/tests/test\\_support\\_ticket\\_submission.py: automated submission, ticket\nnumber, activity, ownership and isolation tests.\n2.9 Important Sprint 2 functions \u2013 quick reference\n\u2022 submit\\_ticket() \u2013 features/support/router.py\n\u2022 get\\_my\\_tickets() \u2013 features/support/router.py and features/support/service.py\n\u2022 get\\_ticket\\_detail() \u2013 features/support/router.py"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_40",
+    "source": "softw (1).pdf",
+    "start_line": 268,
+    "end_line": 276,
+    "text": "\u2022 get\\_my\\_tickets() \u2013 features/support/router.py and features/support/service.py\n\u2022 get\\_ticket\\_detail() \u2013 features/support/router.py\n\u2022 create\\_ticket(), generate\\_ticket\\_number(), get\\_ticket\\_detail\\_scoped(), \\_mask\\_internal\\_notes(),\nget\\_ticket\\_or\\_404(), enrich\\_ticket\\_names() \u2013 features/support/service.py\n\u2022 get\\_eligible\\_it\\_support(), create\\_activity() \u2013 features/support/repository.py\n\u2022 sync\\_subject\\_and\\_title() \u2013 features/support/schemas.py\n\u2022 upgrade(), downgrade() \u2013 Sprint 2 Alembic migration.\n2.10 Likely viva questions\nQ: Why three layers: router, service and repository?"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_41",
+    "source": "softw (1).pdf",
+    "start_line": 275,
+    "end_line": 283,
+    "text": "2.10 Likely viva questions\nQ: Why three layers: router, service and repository?\nRouter handles HTTP requests, authentication and API responses. Service contains business logic\nand authorization rules. Repository handles reusable database operations.\nQ: Why use db.flush()?\nIt sends pending changes to the database and obtains the generated ticket ID without committing the\ntransaction. That ID is needed to create the associated activity record.\nQ: What is IDOR?\nInsecure Direct Object Reference. It occurs when a user manipulates an object ID in a URL to access"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_42",
+    "source": "softw (1).pdf",
+    "start_line": 282,
+    "end_line": 290,
+    "text": "Q: What is IDOR?\nInsecure Direct Object Reference. It occurs when a user manipulates an object ID in a URL to access\nanother user\u2019s data. The ownership check prevents this.\nQ: Why separate ticket activity from the ticket table?\nOne ticket can have many events. A separate table maintains a chronological history without repeatedly\nadding activity columns to the ticket.\nQ: Why use an audit log in addition to ticket activity?\nTicket activity provides the ticket timeline. Audit logs provide a separate system-level record for\ntraceability."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_43",
+    "source": "softw (1).pdf",
+    "start_line": 289,
+    "end_line": 302,
+    "text": "Ticket activity provides the ticket timeline. Audit logs provide a separate system-level record for\ntraceability.\n3 Sprint 3 \u2013 Task Submission and Review Decision Engine (US-11,\nUS-12)\nDates: 8\u201318 November 2026. This work was collaborative with Tanvi.\n3.1 Feature 1: Submit task for review\nAn employee assigned to a task submits completed work with remarks and an optional deliverable.\nAPI: POST/api/v1/tasks/\\{id\\}/submit\nFunction File Responsibility\nsubmit\\_task() backend/app/features/tas\nks/router.py\nReceives and parses the\nrequest.\nTaskSubmissionService.submit\\_task()backend/app/features/tas"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_44",
+    "source": "softw (1).pdf",
+    "start_line": 301,
+    "end_line": 318,
+    "text": "request.\nTaskSubmissionService.submit\\_task()backend/app/features/tas\nks/service.py\nValidates and creates sub-\nmission.\n7\n[Page 9]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n\\_notify\\_team\\_lead() backend/app/features/tas\nks/service.py\nNotifies the Team Lead.\nsave\\_file() Shared file-storage service Saves an uploaded deliv-\nerable.\nExecution flow:\n1. Employee submits remarks and deliverable.\n2. Router receives the request.\n3. Request is parsed as JSON or multipart form data.\n4. Service validates ownership, remarks, task status and attachment."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_45",
+    "source": "softw (1).pdf",
+    "start_line": 317,
+    "end_line": 326,
+    "text": "3. Request is parsed as JSON or multipart form data.\n4. Service validates ownership, remarks, task status and attachment.\n5. Submission is saved and task status changes to IN\\_REVIEW.\n6. Team Lead is notified, audit log is written and transaction is committed.\nImportant implementation details in TaskSubmissionService.submit\\_task():\n\u2022 Remarks cannot be empty or whitespace.\n\u2022 Task must exist.\n\u2022 Authenticated employee must match task.assigned\\_to; otherwise 403.\n\u2022 Initial submission is allowed only when task status is IN\\_PROGRESS.\n\u2022 Uploaded deliverable is processed."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_46",
+    "source": "softw (1).pdf",
+    "start_line": 325,
+    "end_line": 337,
+    "text": "\u2022 Initial submission is allowed only when task status is IN\\_PROGRESS.\n\u2022 Uploaded deliverable is processed.\n\u2022 Task status becomes IN\\_REVIEW.\n\u2022 A separate TaskSubmission record is created.\n\u2022 Team Lead is notified and an audit log is written.\n3.2 Feature 2: JSON and multipart submission\nThe same endpoint accepts two request types.\nMultipart form data: used when the employee uploads a physical file.\nremarks = Completed the assigned work.\nfile = report.pdf\nJSON: used when the employee provides an existing deliverable URL and metadata.\n{\n\"remarks\": \"Completed the assigned work.\","
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_47",
+    "source": "softw (1).pdf",
+    "start_line": 336,
+    "end_line": 348,
+    "text": "{\n\"remarks\": \"Completed the assigned work.\",\n\"file_url\": \"https://example.com/report.pdf\",\n\"file_name\": \"report.pdf\",\n\"file_size_bytes\": 204800\n}\nTheroutercheckstheContent-Typeheader. multipart/form-data isparsedwith await request.form(),\nwhile application/json is parsed with await request.json(). The router also has a fallback parsing\npath.\n3.3 Feature 3: File validation and storage\nThe service calls save\\_file() with purpose=\"TASK\\_SUBMISSION\" for actual uploads. The storage\nhelper handles allowed extensions, maximum upload size, SHA-256 checksum, database storage and\nfile metadata."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_48",
+    "source": "softw (1).pdf",
+    "start_line": 347,
+    "end_line": 356,
+    "text": "helper handles allowed extensions, maximum upload size, SHA-256 checksum, database storage and\nfile metadata.\nDocumented allowed extensions: .pdf, .zip, .tar.gz, .png, .jpg, .jpeg, .docx.\nThe current implementation links uploaded files through file\\_id to the stored\\_file table. The\nSprint 3 notes identify the PostgreSQL binary-storage integration as a later Sprint 9 enhancement;\ndistinguish that later storage enhancement from the original Sprint 3 submission workflow.\n8\n[Page 10]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n3.4 Feature 4: Submission history"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_49",
+    "source": "softw (1).pdf",
+    "start_line": 355,
+    "end_line": 366,
+    "text": "WorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n3.4 Feature 4: Submission history\nThe TaskSubmission model in backend/app/models/task.py stores each submission separately\nrather than overwriting earlier submissions.\nImportant fields:\n\u2022 submission\\_id: unique submission ID.\n\u2022 task\\_id: associated task.\n\u2022 submitted\\_by: employee who submitted.\n\u2022 remarks: work description.\n\u2022 file\\_url, file\\_name, file\\_size\\_bytes: deliverable details.\n\u2022 file\\_id: reference to stored file.\n\u2022 submitted\\_at: submission timestamp."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_50",
+    "source": "softw (1).pdf",
+    "start_line": 365,
+    "end_line": 375,
+    "text": "\u2022 file\\_id: reference to stored file.\n\u2022 submitted\\_at: submission timestamp.\nOne task can have many submissions (one-to-many relationship). If an employee submits three times,\nall three records remain available.\n3.5 Feature 5: View submission history\nAPI: GET/api/v1/tasks/\\{id\\}/submissions\nFunctions:\n\u2022 get\\_task\\_submissions() in backend/app/features/tasks/router.py.\n\u2022 TaskSubmissionService.get\\_task\\_submissions() in backend/app/features/tasks/servi\nce.py.\nThe service checks task existence and authorization, retrieves submissions and sorts them chronologically"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_51",
+    "source": "softw (1).pdf",
+    "start_line": 374,
+    "end_line": 383,
+    "text": "ce.py.\nThe service checks task existence and authorization, retrieves submissions and sorts them chronologically\nusing submitted\\_at.asc() and submission\\_id.asc().\nAccess is allowed to the assigned employee, Team Lead of the task\u2019s project, and privileged PM/Admin\nroles. An unrelated employee receives 403.\n3.6 Feature 6: Task review decision engine\nAPI: PUT/api/v1/tasks/\\{id\\}/review\nFunctions:\n\u2022 review\\_task() in backend/app/features/tasks/router.py.\n\u2022 TaskReviewService.review\\_task() in backend/app/features/tasks/service.py."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_52",
+    "source": "softw (1).pdf",
+    "start_line": 382,
+    "end_line": 400,
+    "text": "\u2022 review\\_task() in backend/app/features/tasks/router.py.\n\u2022 TaskReviewService.review\\_task() in backend/app/features/tasks/service.py.\n\u2022 validate\\_rejection\\_feedback() in backend/app/features/tasks/schemas.py.\nApproval request:\n{\n\"decision\": \"APPROVE\",\n\"feedback\": \"Good work.\"\n}\nRejection request:\n{\n\"decision\": \"REJECT\",\n\"feedback\": \"Please correct the calculation and attach the updated report.\"\n}\nApproval workflow:\n1. Task status changes to DONE.\n2. progress\\_pct becomes 100.\n3. completed\\_at is set using the database server timestamp.\n9\n[Page 11]"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_53",
+    "source": "softw (1).pdf",
+    "start_line": 399,
+    "end_line": 412,
+    "text": "9\n[Page 11]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n4. Service checks whether all tasks in the milestone are complete.\n5. If all are complete, milestone status becomes COMPLETED.\n6. Assigned employee receives TASK\\_APPROVED notification.\n7. Audit log is written and changes are committed.\nRejection workflow:\n1. Task status changes to REJECTED.\n2. Rejection feedback is saved.\n3. rejection\\_count increments.\n4. Service checks whether the milestone needs to be reverted.\n5. Assigned employee receives TASK\\_REJECTED notification.\n6. Audit log is written and changes are committed."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_54",
+    "source": "softw (1).pdf",
+    "start_line": 411,
+    "end_line": 419,
+    "text": "5. Assigned employee receives TASK\\_REJECTED notification.\n6. Audit log is written and changes are committed.\n3.7 Feature 7: Rejection feedback validation\nvalidate\\_rejection\\_feedback() in backend/app/features/tasks/schemas.py requires\nat least 10 non-whitespace characters when the decision is REJECT. The schema uses Pydantic\n@model\\_validator(mode=\"after\"). The service performs a second validation check, providing\ndefense in depth.\n3.8 Feature 8: Reviewer authorization (RBAC)\nOnly authorized reviewers can approve or reject a task. Team Lead, Project Manager assigned to"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_55",
+    "source": "softw (1).pdf",
+    "start_line": 418,
+    "end_line": 425,
+    "text": "3.8 Feature 8: Reviewer authorization (RBAC)\nOnly authorized reviewers can approve or reject a task. Team Lead, Project Manager assigned to\nthe project, Admin and System Admin are allowed according to project/team ownership. Regular\nunrelated employees and unrelated Team Leads/PMs are forbidden.\nThe router allows roles.EMPLOYEE in its coarse role guard because some Team Leads have user\\_type\n= EMPLOYEE. The service checks TeamMember and Team.lead\\_emp\\_id == emp.emp\\_id; a normal\nemployee still receives 403.\n3.9 Feature 9: Milestone auto-completion and reversion"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_56",
+    "source": "softw (1).pdf",
+    "start_line": 424,
+    "end_line": 434,
+    "text": "employee still receives 403.\n3.9 Feature 9: Milestone auto-completion and reversion\nOn approval, if every task sharing task.milestone\\_id is DONE, the milestone becomes COMPLETED.\nOn rejection, if the milestone was already completed, it reverts to PENDING and completed\\_at is\ncleared.\n3.10 Feature 10: Notifications and audit logging\nEvent Notification Recipient\nTask submitted TASK\\_SUBMITTED Team Lead\nTask approved TASK\\_APPROVED Assigned employee\nTask rejected TASK\\_REJECTED Assigned employee\nAudit logging records the action, previous status, new status, actor account and IP address when"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_57",
+    "source": "softw (1).pdf",
+    "start_line": 433,
+    "end_line": 441,
+    "text": "Task rejected TASK\\_REJECTED Assigned employee\nAudit logging records the action, previous status, new status, actor account and IP address when\navailable. Notification calls are wrapped in exception handling so a notification failure does not\nindependently abort the submission or review operation.\n3.11 Supporting files\n\u2022 backend/app/features/tasks/router.py: submission, review, history and download endpoints.\n\u2022 backend/app/features/tasks/schemas.py: TaskSubmissionCreate, TaskSubmissionResponse,\nTaskSubmissionsListResponse, ReviewDecision, TaskReviewDecisionSchema, TaskReviewResponse.\n10"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_58",
+    "source": "softw (1).pdf",
+    "start_line": 440,
+    "end_line": 449,
+    "text": "TaskSubmissionsListResponse, ReviewDecision, TaskReviewDecisionSchema, TaskReviewResponse.\n10\n[Page 12]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n\u2022 backend/app/features/tasks/service.py: TaskSubmissionService.submit\\_task(), TaskSubmissionService.get\\_task\\_submissions(),\nTaskReviewService.review\\_task().\n\u2022 backend/app/models/task.py: Task and TaskSubmission; task constraints chk\\_task\\_dates\nand chk\\_task\\_progress\\_pct.\n\u2022 backend/alembic/versions/8b9c0d1e2f3a\\_add\\_task\\_submission\\_table.py: upgrade()\nand downgrade()."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_59",
+    "source": "softw (1).pdf",
+    "start_line": 448,
+    "end_line": 457,
+    "text": "\u2022 backend/alembic/versions/8b9c0d1e2f3a\\_add\\_task\\_submission\\_table.py: upgrade()\nand downgrade().\n\u2022 backend/tests/test\\_task\\_submission.py and backend/tests/test\\_task\\_review.py:\nautomated tests.\n3.12 Important Sprint 3 functions \u2013 quick reference\n\u2022 submit\\_task() \u2013 features/tasks/router.py\n\u2022 review\\_task() \u2013 features/tasks/router.py\n\u2022 get\\_task\\_submissions() \u2013 features/tasks/router.py\n\u2022 download\\_task\\_submission\\_file() \u2013 features/tasks/router.py\n\u2022 TaskSubmissionService.submit\\_task(), TaskSubmissionService.\\_notify\\_team\\_lead(),"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_60",
+    "source": "softw (1).pdf",
+    "start_line": 456,
+    "end_line": 463,
+    "text": "\u2022 download\\_task\\_submission\\_file() \u2013 features/tasks/router.py\n\u2022 TaskSubmissionService.submit\\_task(), TaskSubmissionService.\\_notify\\_team\\_lead(),\nTaskSubmissionService.get\\_task\\_submissions(), TaskSubmissionService.download\\_submission\\_file(),\nTaskReviewService.review\\_task() \u2013 features/tasks/service.py\n\u2022 validate\\_rejection\\_feedback(), allow\\_aliases() \u2013 features/tasks/schemas.py\n\u2022 upgrade(), downgrade() \u2013 Sprint 3 Alembic migration.\n3.13 Likely viva questions\nQ: Why separate TaskSubmission table?"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_61",
+    "source": "softw (1).pdf",
+    "start_line": 462,
+    "end_line": 472,
+    "text": "3.13 Likely viva questions\nQ: Why separate TaskSubmission table?\nA task can be submitted multiple times. A separate table maintains complete submission history\nwithout overwriting earlier submissions.\nQ: Difference between IN\\_PROGRESS and IN\\_REVIEW?\nIN\\_PROGRESS means the employee is still working. IN\\_REVIEW means work has been submitted and\nis waiting for approval.\nQ: Why support both JSON and multipart?\nJSON supports existing file URLs and metadata; multipart supports actual file uploads. Both use the\nsame endpoint.\nQ: What happens on approval?"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_62",
+    "source": "softw (1).pdf",
+    "start_line": 471,
+    "end_line": 481,
+    "text": "same endpoint.\nQ: What happens on approval?\nTask becomes DONE, progress becomes 100%, completion timestamp is recorded and milestone comple-\ntion is checked.\nQ: What happens on rejection?\nTask becomes REJECTED, feedback is stored, rejection count increases and the employee is notified.\nQ: What is RBAC?\nRole-Based Access Control. It restricts actions based on user roles and also checks project/team\nownership.\nQ: What is an atomic database transaction?\nRelated database changes are committed together. If the transaction fails before commit, changes can"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_63",
+    "source": "softw (1).pdf",
+    "start_line": 480,
+    "end_line": 490,
+    "text": "Q: What is an atomic database transaction?\nRelated database changes are committed together. If the transaction fails before commit, changes can\nbe rolled back rather than leaving only part of the workflow updated.\n4 Sprint 4 \u2013 Executive Management Reports (US-25)\nDates: 18\u201323 November 2026.\n11\n[Page 13]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n4.1 Purpose and features\nSprint 4 implements Executive Management Reports. Authorized executives can generate period-\nbounded management reports in PDF and CSV formats, view report metadata/history and download"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_64",
+    "source": "softw (1).pdf",
+    "start_line": 489,
+    "end_line": 497,
+    "text": "Sprint 4 implements Executive Management Reports. Authorized executives can generate period-\nbounded management reports in PDF and CSV formats, view report metadata/history and download\npreviously generated reports.\n4.2 API endpoints\nAllendpointsareprotectedby executive\\_guard = require\\_role([\"MNC\\_EXECUTIVE\", \"ADMIN\",\n\"SYSTEM\\_ADMIN\"]).\n\u2022 POST/api/v1/executive/reports/generate \u2013 generate a report.\n\u2022 GET/api/v1/executive/reports \u2013 list reports with pagination.\n\u2022 GET/api/v1/executive/reports/\\{id\\} \u2013 retrieve report metadata."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_65",
+    "source": "softw (1).pdf",
+    "start_line": 496,
+    "end_line": 509,
+    "text": "\u2022 GET/api/v1/executive/reports \u2013 list reports with pagination.\n\u2022 GET/api/v1/executive/reports/\\{id\\} \u2013 retrieve report metadata.\n\u2022 GET/api/v1/executive/reports/\\{id\\}/download \u2013 download report content.\n4.3 Important functions and files\nFunction / class File Responsibility\nvalidate\\_report\\_dates() backend/app/features/exe\ncutive/reports.py\nValidates report period.\ncollect\\_period\\_metrics() Same Collects KPI metrics for\nthe selected period.\ngenerate\\_csv\\_report() Same Produces UTF-8 CSV\nbytes.\ngenerate\\_pdf\\_report() Same Builds the ReportLab\nPDF."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_66",
+    "source": "softw (1).pdf",
+    "start_line": 508,
+    "end_line": 523,
+    "text": "generate\\_pdf\\_report() Same Builds the ReportLab\nPDF.\nExecutiveReportService Same Orchestrates generation,\nstorage, audit and down-\nload.\nExecutiveReportCreateRequest backend/app/features/exe\ncutive/schemas.py\nRequest schema.\nExecutiveReportResponse Same Response schema.\nPaginatedExecutiveReportsResponse Same Paginated list schema.\n4.4 Date validation\nvalidate\\_report\\_dates() enforces:\n\u2022 period\\_end >= period\\_start.\n\u2022 Maximum report window of 366 days.\n\u2022 period\\_start cannot be in the future.\n4.5 Metric collection"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_67",
+    "source": "softw (1).pdf",
+    "start_line": 522,
+    "end_line": 536,
+    "text": "\u2022 period\\_start cannot be in the future.\n4.5 Metric collection\ncollect\\_period\\_metrics() joins Project -> ProjectManager -> Department and calculates:\n\u2022 tasks\\_completed\n\u2022 milestones\\_due\n\u2022 milestones\\_completed\n\u2022 deliverables\\_submitted and deliverables\\_accepted\n\u2022 avg\\_client\\_rating\n\u2022 overdue\\_tasks\\_at\\_period\\_end\n12\n[Page 14]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n4.6 CSV and PDF generation\ngenerate\\_csv\\_report() creates UTF-8 CSV bytes with 11 columns.\ngenerate\\_pdf\\_report() uses ReportLab to build a PDF containing a cover, KPI summary, optional"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_68",
+    "source": "softw (1).pdf",
+    "start_line": 535,
+    "end_line": 542,
+    "text": "generate\\_csv\\_report() creates UTF-8 CSV bytes with 11 columns.\ngenerate\\_pdf\\_report() uses ReportLab to build a PDF containing a cover, KPI summary, optional\ndepartment headcounts in IST and UTC, project health matrix and sign-off audit.\n4.7 Storage, audit and download\nExecutiveReportService calls save\\_file(..., purpose=\"EXECUTIVE\\_REPORT\") andwrites AuditAction.EXPORT.\nGenerated file bytes are stored through the PostgreSQL StoredFile bytea mechanism and streamed\nback through stream\\_file.\nWhy store reports in PostgreSQL instead of only local disk?"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_69",
+    "source": "softw (1).pdf",
+    "start_line": 541,
+    "end_line": 550,
+    "text": "back through stream\\_file.\nWhy store reports in PostgreSQL instead of only local disk?\nRender\u2019s container filesystem is ephemeral and can reset across deploys or restarts. Storing binary\nbytes in stored\\_file ensures previously generated reports remain downloadable.\n4.8 Timezone handling\n\\_company\\_zone() and \\_company\\_and\\_utc\\_time() in reports.py convert timestamps into\nAsia/Kolkata while showing UTC alongside, with a fixed-offset IST fallback if operating-system\ntzdata is absent.\n4.9 Important files and tests\n\u2022 backend/app/models/executive\\_report.py: ExecutiveReport metadata model, with"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_70",
+    "source": "softw (1).pdf",
+    "start_line": 549,
+    "end_line": 558,
+    "text": "4.9 Important files and tests\n\u2022 backend/app/models/executive\\_report.py: ExecutiveReport metadata model, with\nfile\\_id foreign key to stored\\_file.file\\_id.\n\u2022 backend/app/features/executive/schemas.py: request and response schemas.\n\u2022 backend/app/features/executive/router.py: protected report endpoints.\n\u2022 backend/app/features/executive/reports.py: report date validation, metric collection,\nPDF/CSV generation and service.\n\u2022 backend/tests/test\\_executive\\_reports.py: report-generation and access tests.\n4.10 Likely viva questions\nQ: Why use PostgreSQL bytea storage for generated reports?"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_71",
+    "source": "softw (1).pdf",
+    "start_line": 557,
+    "end_line": 567,
+    "text": "4.10 Likely viva questions\nQ: Why use PostgreSQL bytea storage for generated reports?\nThe deployment container\u2019s local filesystem is ephemeral. Database-backed binary storage keeps\nreports available after redeployment/restart.\nQ: How are timezone bugs avoided?\nTimestamps are converted to Asia/Kolkata and UTC is also shown. A fixed-offset IST fallback is used\nif OS timezone data is unavailable.\n5 Sprint 5 \u2013 IT Support Triage Queue, State Machine and Frontend\nUI (US-26/27/28)\nDates: 22 November \u2013 2 December 2026.\n5.1 Purpose"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_72",
+    "source": "softw (1).pdf",
+    "start_line": 566,
+    "end_line": 576,
+    "text": "Dates: 22 November \u2013 2 December 2026.\n5.1 Purpose\nSprint 5 expands the support ticket feature from employee submission into a complete IT Support\nworkflow. It includes a priority-first triage queue, assignment, internal notes, status transitions,\nescalation, SLA countdowns and a React interface for IT staff and reporters.\n13\n[Page 15]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n5.2 Backend API endpoints\n\u2022 GET/api/v1/support/tickets \u2013 IT staff triage queue with filters and pagination.\n\u2022 GET/api/v1/support/tickets/queue/metrics \u2013 counts for open, in-progress, resolved, closed,"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_73",
+    "source": "softw (1).pdf",
+    "start_line": 575,
+    "end_line": 584,
+    "text": "\u2022 GET/api/v1/support/tickets \u2013 IT staff triage queue with filters and pagination.\n\u2022 GET/api/v1/support/tickets/queue/metrics \u2013 counts for open, in-progress, resolved, closed,\nescalated and unassigned tickets.\n\u2022 PUT/api/v1/support/tickets/\\{id\\}/assign \u2013 assign ticket to active IT Support/System\nAdmin.\n\u2022 POST/api/v1/support/tickets/\\{id\\}/notes \u2013 add internal staff note.\n\u2022 PUT/api/v1/support/tickets/\\{id\\}/status \u2013 state-machine status update.\n\u2022 PUT/api/v1/support/tickets/\\{id\\}/escalate \u2013 escalation endpoint.\n5.3 Important backend functions\nFunction File Responsibility"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_74",
+    "source": "softw (1).pdf",
+    "start_line": 583,
+    "end_line": 602,
+    "text": "5.3 Important backend functions\nFunction File Responsibility\nget\\_queue\\_tickets() backend/app/features/sup\nport/service.py\nPriority-first queue, fil-\nters and pagination.\nassign\\_ticket() Same Assigns a ticket and\nmay move open to in-\nprogress.\nadd\\_ticket\\_note() Same Adds an internal note.\nupdate\\_ticket\\_status() Same Enforces allowed status\ntransitions.\nescalate\\_ticket() Same Handles escalation.\nget\\_queue\\_tickets() uses SQL CASE priority ranking:\n\u2022 CRITICAL = 1\n\u2022 HIGH = 2\n\u2022 MEDIUM = 3\n\u2022 LOW = 4\nTickets are then ordered by created\\_at DESC within priority.\n5.4 Assignment"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_75",
+    "source": "softw (1).pdf",
+    "start_line": 601,
+    "end_line": 611,
+    "text": "Tickets are then ordered by created\\_at DESC within priority.\n5.4 Assignment\nassign\\_ticket() validates that the target is an active IT\\_SUPPORT or SYSTEM\\_ADMIN account.\nAssigning an open ticket automatically moves it to in\\_progress.\n5.5 Internal notes\nadd\\_ticket\\_note() lets IT staff add internal troubleshooting notes. Sprint 2\u2019s masking logic\nensures ordinary reporters do not see internal note contents.\n5.6 Ticket state machine\nNormal flow:\nopen \u2192 in_progress \u2192 resolved \u2192 closed\nIT Support / System Admin perform the normal staff transitions. The original reporter can reopen a"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_76",
+    "source": "softw (1).pdf",
+    "start_line": 610,
+    "end_line": 622,
+    "text": "open \u2192 in_progress \u2192 resolved \u2192 closed\nIT Support / System Admin perform the normal staff transitions. The original reporter can reopen a\nresolved ticket:\nresolved \u2192 open\nEscalation rules:\n14\n[Page 16]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n\u2022 Escalation must use PUT/tickets/\\{id\\}/escalate.\n\u2022 Attempting escalation through the ordinary status endpoint returns 409.\n\u2022 Once escalated, IT Support is read-only.\n\u2022 Only System Admin can move an escalated ticket to in\\_progress or resolved.\n\u2022 Unauthorized transition returns 403; invalid transition returns 409 Conflict."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_77",
+    "source": "softw (1).pdf",
+    "start_line": 621,
+    "end_line": 633,
+    "text": "\u2022 Only System Admin can move an escalated ticket to in\\_progress or resolved.\n\u2022 Unauthorized transition returns 403; invalid transition returns 409 Conflict.\n\u2022 Resolving without resolution\\_note returns 400 Bad Request.\n5.7 SLA calculator and frontend\nfrontend/src/api/supportApi.js contains API bindings and the real-time SLA calculator:\n\u2022 CRITICAL: 4 hours\n\u2022 HIGH: 8 hours\n\u2022 MEDIUM: 24 hours\n\u2022 LOW: 48 hours\nWarning is shown when less than 25% of SLA remains or less than 2 hours remain.\n5.8 Frontend files\nFile Purpose\nfrontend/src/api/supportApi.js API bindings and SLA calculation."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_78",
+    "source": "softw (1).pdf",
+    "start_line": 632,
+    "end_line": 651,
+    "text": "File Purpose\nfrontend/src/api/supportApi.js API bindings and SLA calculation.\nfrontend/src/features/support/ticketStat\nusUtils.js\nallowedActions(), resolution-note and\ninternal-note validation.\nfrontend/src/features/support/ITSupportD\nashboard.jsx\nTriage table, URL filter sync, metrics, as-\nsignment, notes, resolve and escalate flows.\nfrontend/src/features/support/ReporterSu\npportPage.jsx\nEmployee My Tickets list, Raise Ticket and\nReopen flows.\nfrontend/src/features/support/TicketQueu\neTable.jsx\nQueue table.\nfrontend/src/features/support/TicketFilt\nerBar.jsx\nQueue filters."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_79",
+    "source": "softw (1).pdf",
+    "start_line": 650,
+    "end_line": 674,
+    "text": "erBar.jsx\nQueue filters.\nfrontend/src/features/support/TicketDeta\nilDrawer.jsx\nTicket detail drawer.\nfrontend/src/features/support/AssignTick\netModal.jsx\nAssignment modal.\nfrontend/src/features/support/ResolveTic\nketModal.jsx\nResolution modal.\nfrontend/src/features/support/EscalateTi\ncketModal.jsx\nEscalation modal.\nfrontend/src/features/support/CreateTick\netModal.jsx\nTicket creation modal.\nfrontend/src/features/support/ReopenTick\netModal.jsx\nReopen modal.\nfrontend/src/features/support/InternalNo\nteComposer.jsx\nInternal note composer.\nfrontend/src/features/support/support.cs\ns"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_80",
+    "source": "softw (1).pdf",
+    "start_line": 673,
+    "end_line": 685,
+    "text": "frontend/src/features/support/support.cs\ns\nSupport interface styling.\nallowedActions() in ticketStatusUtils.js enforces role/state-specific actions. The same file\nincludes validateResolutionNote and validateInternalNote; note length is 1\u20132000 characters.\nITSupportDashboard.jsx uses URL useSearchParams filter synchronization so queue filters can be\nshared/bookmarked and survive refresh.\n15\n[Page 17]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n5.9 Tests\n\u2022 backend/tests/test\\_support\\_triage.py: backend triage, assignment, notes, state transitions\nand authorization."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_81",
+    "source": "softw (1).pdf",
+    "start_line": 684,
+    "end_line": 692,
+    "text": "\u2022 backend/tests/test\\_support\\_triage.py: backend triage, assignment, notes, state transitions\nand authorization.\n\u2022 frontend/tests/support.test.js: frontend support workflow tests.\n5.10 Likely viva questions\nQ: Explain ticket status transitions and who is allowed to perform them.\nNormal flow is open to in-progress to resolved to closed, performed by IT Support/System Admin.\nThe original reporter may reopen a resolved ticket. Escalated tickets are read-only to IT Support and\nonly System Admin can transition them to in-progress or resolved.\nQ: Why use a state machine?"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_82",
+    "source": "softw (1).pdf",
+    "start_line": 691,
+    "end_line": 701,
+    "text": "only System Admin can transition them to in-progress or resolved.\nQ: Why use a state machine?\nIt prevents invalid status changes and ensures each action is permitted only for the correct role and\ncurrent ticket state.\nQ: What is the SLA calculator doing?\nIt calculates remaining response/resolution time from ticket priority and shows warnings when the\nremaining time is low.\n6 Sprint 6 \u2013 Non-Functional Testing and Defect Fixes\nDates: 1\u20133 December 2026. Testing work was done with Dhruv Patel.\n6.1 Scope\nNon-Functional Testing evaluated:"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_83",
+    "source": "softw (1).pdf",
+    "start_line": 700,
+    "end_line": 716,
+    "text": "6.1 Scope\nNon-Functional Testing evaluated:\n\u2022 Load and performance using Locust at 10, 25 and 50 concurrent users.\n\u2022 Security checks for access control, account lockout and rate limiting.\n\u2022 Cross-browser and mobile compatibility.\n\u2022 Lighthouse audits.\n\u2022 Fixing defects identified during testing.\n6.2 Security defects fixed\nDefect Fix File\nNFR-DEF-05 Blocked CLIENT from reading /api/v1/employ\nees using require\\_role(roles.INTERNAL).\nbackend/app/features\n/employees/router.py\nNFR-DEF-01 Restricted creation of ADMIN/SYSTEM_ADMIN\naccounts to platform admins.\nbackend/app/features\n/employees/router.py"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_84",
+    "source": "softw (1).pdf",
+    "start_line": 715,
+    "end_line": 731,
+    "text": "backend/app/features\n/employees/router.py\nNFR-DEF-02 Allowed SYSTEM_ADMIN to view audit logs via\nplatform-admin role guard.\nbackend/app/features\n/audit/router.py\nNFR-DEF-03 Logged AuditAction.EXPORT with client IP for\nclient PDF downloads.\nbackend/app/features\n/client_portal/route\nr.py and service.py\n6.3 Frontend performance and responsive fixes\nLazy route loading: frontend/src/App.jsx added React.lazy() route code splitting (NFR-OPT-\n02). Main JavaScript bundle chunk reduced by 64.1%, from 953.70 kB to 341.85 kB.\n16\n[Page 18]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_85",
+    "source": "softw (1).pdf",
+    "start_line": 730,
+    "end_line": 738,
+    "text": "[Page 18]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\nMobile overflow: frontend/src/App.css and component CSS fixed NFR-DEF-06. The .sidebar\n\\{ position: relative; \\} rule was scoped inside @media (min-width: 761px) and mobile\ngrids were stacked. This fixed horizontal overflow from 1006px to 375px on a 375px phone screen.\n6.4 Automated NFR test suite\nbackend/tests/test\\_nfr\\_compliance.py contains automated non-functional compliance tests.\n6.5 Load testing with Locust\ndocs/testing/nfr/results/locustfile.py defines the Locust workload. The suite used 10, 25 and"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_86",
+    "source": "softw (1).pdf",
+    "start_line": 737,
+    "end_line": 745,
+    "text": "6.5 Load testing with Locust\ndocs/testing/nfr/results/locustfile.py defines the Locust workload. The suite used 10, 25 and\n50 concurrent local users, plus 10 users against the live Render deployment.\nReported results:\n\u2022 Local 10/25/50-user runs: 0.0% errors.\n\u2022 Local 50-user run: 34.36 requests per second.\n\u2022 Live Render 10-user run: 0.0% errors and 440 ms median response time.\nHow did Locust avoid the 20 requests/minute login rate limiter?\nIn locustfile.py, the @events.test\\_start.add\\_listener handler authenticates each persona"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_87",
+    "source": "softw (1).pdf",
+    "start_line": 744,
+    "end_line": 752,
+    "text": "How did Locust avoid the 20 requests/minute login rate limiter?\nIn locustfile.py, the @events.test\\_start.add\\_listener handler authenticates each persona\nonce before virtual users spawn and stores JWT tokens in \\_SHARED\\_TOKENS, protected by a thread\nlock. Virtual users then benchmark authenticated endpoints without repeatedly hitting login.\n6.6 Live security checks\ndocs/testing/nfr/results/security\\_live\\_output.txt records SEC-01 through SEC-09 checks:\n\u2022 401 and 403 authorization responses.\n\u2022 Tenant isolation returning 404.\n\u2022 .exe and 6 MB upload rejection with 400."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_88",
+    "source": "softw (1).pdf",
+    "start_line": 751,
+    "end_line": 759,
+    "text": "\u2022 Tenant isolation returning 404.\n\u2022 .exe and 6 MB upload rejection with 400.\n\u2022 Fifth failed login attempt resulting in 423 account lockout.\n\u2022 20 requests/minute rate limiting returning 429.\n\u2022 MFA enforcement.\n6.7 Browser, mobile and Lighthouse evidence\nEvidence screenshots cover Chrome, Edge, Firefox 159.0 and a 375x812 mobile viewport. Lighthouse\nscreenshots cover login, employee dashboard and executive dashboard.\nThe recorded Lighthouse results include scores of 98/100/94 in the testing notes, and the master"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_89",
+    "source": "softw (1).pdf",
+    "start_line": 758,
+    "end_line": 770,
+    "text": "screenshots cover login, employee dashboard and executive dashboard.\nThe recorded Lighthouse results include scores of 98/100/94 in the testing notes, and the master\nsummary reports 94\u2013100 for Performance/Accessibility categories. Refer to the captured reports for\nthe individual category/page values.\n6.8 NFR report and results\nThe report docs/testing/nfr/non-functional.md contains 46 NFRs, version 2.0:\n\u2022 34 PASS\n\u2022 11 PARTIAL\n\u2022 0 FAIL\n\u2022 1 DEFERRED\nThe detailed report is also present as docs/testing/nfr/Non_Functional_Testing_Report.docx.\n17\n[Page 19]"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_90",
+    "source": "softw (1).pdf",
+    "start_line": 769,
+    "end_line": 778,
+    "text": "17\n[Page 19]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n6.9 Important testing files\n\u2022 backend/tests/test\\_nfr\\_compliance.py: automated NFR compliance tests.\n\u2022 docs/testing/nfr/results/locustfile.py: Locust load test scenario.\n\u2022 docs/testing/nfr/results/locust\\_local\\_10u\\_stats.csv, locust\\_local\\_25u\\_stats.\ncsv, locust\\_local\\_50u\\_stats.csv: local load results.\n\u2022 docs/testing/nfr/results/locust\\_live\\_10u\\_stats.csv: live load results.\n\u2022 docs/testing/nfr/results/security\\_live\\_output.txt: live security test output."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_91",
+    "source": "softw (1).pdf",
+    "start_line": 777,
+    "end_line": 785,
+    "text": "\u2022 docs/testing/nfr/results/locust\\_live\\_10u\\_stats.csv: live load results.\n\u2022 docs/testing/nfr/results/security\\_live\\_output.txt: live security test output.\n\u2022 docs/testing/nfr/screenshots/: browser, mobile, Lighthouse and Locust evidence.\n\u2022 docs/testing/nfr/non-functional.md: 46-item NFR report.\n6.10 Likely viva questions\nQ: How did Locust avoid hitting the login rate limiter?\nEach persona authenticates once before virtual users spawn. Shared JWTs are then reused under a\nthread lock.\nQ: Which defects did NFR testing catch that unit tests missed?"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_92",
+    "source": "softw (1).pdf",
+    "start_line": 784,
+    "end_line": 792,
+    "text": "thread lock.\nQ: Which defects did NFR testing catch that unit tests missed?\nThe live security check caught a CLIENT role able to access the employees endpoint. Responsive\ntesting caught a sidebar CSS rule causing 1006px horizontal overflow on a 375px mobile screen.\nQ: What is the difference between load testing and security testing?\nLoad testing checks system behaviour under concurrent traffic, while security testing checks authoriza-\ntion, access boundaries, rate limits, lockout and related protections.\n7 Overall Code Navigation \u2013 Quick Reference\nSprint Most important files to open in a viva"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_93",
+    "source": "softw (1).pdf",
+    "start_line": 791,
+    "end_line": 801,
+    "text": "7 Overall Code Navigation \u2013 Quick Reference\nSprint Most important files to open in a viva\nSprint 1 backend/app/db/base.py, backend/app/db/session.py, backend/app/\nmodels/, backend/alembic/versions/2e204e5a4c37\\_init\\_create\\_2\n1\\_core\\_tables.py.\nSprint 2 backend/app/features/support/router.py, service.py, schemas.py,\nbackend/app/models/support.py, backend/tests/test\\_support\\_tic\nket\\_submission.py.\nSprint 3 backend/app/features/tasks/router.py, service.py, schemas.py,\nbackend/app/models/task.py, backend/tests/test\\_task\\_submissi\non.py, test\\_task\\_review.py."
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_94",
+    "source": "softw (1).pdf",
+    "start_line": 800,
+    "end_line": 809,
+    "text": "backend/app/models/task.py, backend/tests/test\\_task\\_submissi\non.py, test\\_task\\_review.py.\nSprint 4 backend/app/features/executive/reports.py, router.py, schemas.py,\nbackend/app/models/executive\\_report.py, backend/tests/test\\_ex\necutive\\_reports.py.\nSprint 5 backend/app/features/support/service.py, router.py, frontend/src\n/api/supportApi.js, frontend/src/features/support/ITSupportDas\nhboard.jsx, ticketStatusUtils.js, backend/tests/test\\_support\\_t\nriage.py, frontend/tests/support.test.js.\nTesting backend/tests/test\\_nfr\\_compliance.py, docs/testing/nfr/resul"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_95",
+    "source": "softw (1).pdf",
+    "start_line": 808,
+    "end_line": 818,
+    "text": "riage.py, frontend/tests/support.test.js.\nTesting backend/tests/test\\_nfr\\_compliance.py, docs/testing/nfr/resul\nts/locustfile.py, docs/testing/nfr/results/security\\_live\\_out\nput.txt, docs/testing/nfr/non-functional.md, frontend/src/App.j\nsx, frontend/src/App.css.\n18\n[Page 20]\nWorkSphere \u2013 IT-314 Viva Preparation Sprint 1 to Testing\n8 45-Second Viva Summary\n\"I worked across all 5 sprints plus the Non-Functional Testing stream. In Sprint 1, I initialized the\ndatabase foundation with the 21-table baseline SQLAlchemy models and Alembic migration. In"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_96",
+    "source": "softw (1).pdf",
+    "start_line": 817,
+    "end_line": 822,
+    "text": "\"I worked across all 5 sprints plus the Non-Functional Testing stream. In Sprint 1, I initialized the\ndatabase foundation with the 21-table baseline SQLAlchemy models and Alembic migration. In\nSprint 2 and Sprint 5, I built the IT Support domain end-to-end: SupportTicket and TicketActivity\nmodels, employee ticket submission, priority-first triage queue, strict status state machine, internal-note\nmasking, SLA countdowns and the React triage and reporter interfaces. In Sprint 3, I collaborated\non task submissions with attachments and the review decision engine with milestone completion"
+  },
+  {
+    "chunk_id": "softw (1).pdf::chunk_97",
+    "source": "softw (1).pdf",
+    "start_line": 821,
+    "end_line": 827,
+    "text": "masking, SLA countdowns and the React triage and reporter interfaces. In Sprint 3, I collaborated\non task submissions with attachments and the review decision engine with milestone completion\nrecalculation. In Sprint 4, I built Executive Management Reports generating period-bounded PDFs\nand CSVs stored in PostgreSQL bytea. Finally, alongside Dhruv, I executed Non-Functional Testing\nacross Locust load testing, live security checks, cross-browser/mobile compatibility and Lighthouse\naudits, fixing identified security, bundle-size and mobile-overflow defects.\"\n19"
+  }
+]
